@@ -18,7 +18,7 @@ export function testImageUrl(url) {
   return new Promise((resolve) => {
     if (!url) return resolve(false);
     const img = new Image();
-    img.crossOrigin = 'anonymous';
+    // no crossOrigin to allow all CDNs
     img.onload = () => {
       resolve(img.naturalWidth > 30 && img.naturalHeight > 30);
     };
