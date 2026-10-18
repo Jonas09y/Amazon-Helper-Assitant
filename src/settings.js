@@ -7,6 +7,7 @@ const defaults = {
   marketplace: 'amazon.com',
   removeBg: true,
   useAi: true,
+  theme: 'dark',
 };
 
 let stored = {};

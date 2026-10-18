@@ -384,3 +384,96 @@ fieldset.bullets legend { padding: 0 6px; font-size: 0.85rem; color: var(--muted
   .label-text strong { font-family: var(--mono); font-size: 9pt; }
   .label-text em { font-style: normal; color: #444; }
 }
+
+/* ---------- light theme ---------- */
+:root[data-theme="light"] {
+  --bg: #f4f5fa;
+  --bg-2: #ffffff;
+  --surface: rgba(0, 0, 0, 0.04);
+  --surface-2: rgba(0, 0, 0, 0.07);
+  --border: rgba(0, 0, 0, 0.1);
+  --border-strong: rgba(0, 0, 0, 0.18);
+  --text: #1a1d2e;
+  --muted: #5c6080;
+  --shadow: 0 10px 40px -12px rgba(0, 0, 0, 0.12);
+  color-scheme: light;
+}
+:root[data-theme="light"] .bg-glow {
+  background:
+    radial-gradient(600px 400px at 85% -10%, hsla(32, 100%, 58%, 0.1), transparent 70%),
+    radial-gradient(700px 500px at -10% 20%, hsla(262, 85%, 60%, 0.08), transparent 70%),
+    var(--bg);
+}
+:root[data-theme="light"] .topbar {
+  background: rgba(244, 245, 250, 0.8);
+}
+:root[data-theme="light"] .tabbar {
+  background: rgba(244, 245, 250, 0.9);
+}
+:root[data-theme="light"] .card {
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(12px);
+}
+:root[data-theme="light"] .progress-card {
+  background: rgba(255, 255, 255, 0.95);
+}
+:root[data-theme="light"] .toast {
+  background: rgba(255, 255, 255, 0.95);
+  color: var(--text);
+}
+:root[data-theme="light"] .input {
+  background: rgba(255, 255, 255, 0.8);
+  color: var(--text);
+}
+:root[data-theme="light"] .input:focus {
+  background: #fff;
+}
+:root[data-theme="light"] select.input option {
+  background: #fff;
+}
+:root[data-theme="light"] .thumb-empty {
+  background: #eef0f5;
+  color: #b0b4c8;
+}
+:root[data-theme="light"] .badge-draft {
+  background: rgba(230, 232, 240, 0.9);
+  color: #555;
+}
+:root[data-theme="light"] .photo-count {
+  background: rgba(255, 255, 255, 0.85);
+  color: #333;
+}
+:root[data-theme="light"] .privacy-pill {
+  background: hsla(152, 65%, 50%, 0.08);
+}
+:root[data-theme="light"] .switch {
+  background: rgba(0, 0, 0, 0.16);
+}
+:root[data-theme="light"] .sku {
+  background: rgba(0, 0, 0, 0.05);
+}
+:root[data-theme="light"] .btn-secondary {
+  background: rgba(0, 0, 0, 0.05);
+  border-color: var(--border-strong);
+}
+:root[data-theme="light"] .btn-secondary:hover {
+  background: rgba(0, 0, 0, 0.09);
+}
+:root[data-theme="light"] .thumb-actions {
+  background: rgba(255, 255, 255, 0.7);
+}
+@media (hover: none) {
+  :root[data-theme="light"] .thumb-actions {
+    background: linear-gradient(transparent 50%, rgba(255, 255, 255, 0.8));
+  }
+}
+/* theme toggle */
+.theme-btn {
+  display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid var(--border);
+  border-radius: 12px; background: var(--surface); color: var(--muted); cursor: pointer;
+  transition: color 0.2s, background 0.2s, border-color 0.2s, transform 0.2s;
+  margin-left: 6px; flex-shrink: 0;
+}
+.theme-btn:hover { color: var(--accent); border-color: var(--accent); transform: scale(1.08); }
+.theme-btn .ico { width: 18px; height: 18px; transition: transform 0.35s cubic-bezier(0.3, 1.4, 0.5, 1); }
+.theme-btn:hover .ico { transform: rotate(25deg); }

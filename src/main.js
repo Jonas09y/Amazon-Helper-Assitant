@@ -10,6 +10,25 @@ import { esc, icon, money, debounce, toast, progress } from './utils.js';
 
 const app = document.getElementById('app');
 const MAX_PHOTOS = 9;
+
+/* ---------- theme toggle ---------- */
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = theme === 'light' ? '#f4f5fa' : '#0b0d17';
+}
+function toggleTheme() {
+  const next = settings.theme === 'dark' ? 'light' : 'dark';
+  saveSettings({ theme: next });
+  applyTheme(next);
+  updateThemeBtn();
+}
+function updateThemeBtn() {
+  const btn = document.getElementById('theme-toggle');
+  if (btn) btn.innerHTML = icon(settings.theme === 'dark' ? 'sun' : 'moon');
+}
+applyTheme(settings.theme);
+
 const CONDITIONS = ['New', 'Used - Like New', 'Used - Very Good', 'Used - Good', 'Used - Acceptable', 'Collectible'];
 
 /* ---------- object URL bookkeeping (revoked on every route change) ---------- */
@@ -694,6 +713,7 @@ function renderSettings() {
         <label class="field"><span>Amazon marketplace</span>
           <select id="s-market" class="input">${MARKETPLACES.map((m) => `<option ${m === settings.marketplace ? 'selected' : ''}>${m}</option>`).join('')}</select></label>
         ${toggle('s-bg', 'Remove background by default', 'Can be changed for each product.', settings.removeBg)}
+        <label class="field" style="margin-top:12px"><span>Theme / Appearance</span><select id="s-theme" class="input"><option value="dark">Dark mode</option><option value="light">Light mode</option></select></label>
       </div>
 
       <div class="card pad stack-sm fade-in">
@@ -789,6 +809,8 @@ function renderNav() {
     NAV.map(([href, ic, label]) => `<a href="${href}" class="nav-link" data-href="${href}" id="${prefix}-${label.toLowerCase()}">${icon(ic)}<span>${label}</span></a>`).join('');
   document.getElementById('topnav').innerHTML = links('nav');
   document.getElementById('tabbar').innerHTML = links('tab');
+  document.getElementById('theme-toggle')?.addEventListener('click', toggleTheme);
+  updateThemeBtn();
 }
 
 const routes = [
