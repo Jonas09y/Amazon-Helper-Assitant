@@ -1,0 +1,23 @@
+{
+  "name": "snaplist",
+  "private": true,
+  "version": "1.0.0",
+  "description": "SnapList - photograph products and prepare Amazon listings without sharing account access",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build",
+    "preview": "vite preview --host"
+  },
+  "dependencies": {
+    "@imgly/background-removal": "^1.7.0",
+    "jsqr": "^1.4.0",
+    "jszip": "^3.10.2",
+    "qrcode": "^1.5.4",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-basic-ssl": "^2.3.0",
+    "vite": "^8.3.4"
+  }
+}

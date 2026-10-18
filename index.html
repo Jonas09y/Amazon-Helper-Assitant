@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>SnapList — Amazon Listing Helper</title>
+    <meta name="description" content="Photograph products, get Amazon-ready white-background images, AI-written listings and SKU labels. Your data never leaves your device." />
+    <meta name="theme-color" content="#0b0d17" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/png" href="/icon.png" />
+    <link rel="apple-touch-icon" href="/icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <div class="bg-glow" aria-hidden="true"></div>
+
+    <header class="topbar">
+      <a href="#/" class="brand" id="brand-link">
+        <img src="/icon.png" alt="SnapList logo" width="34" height="34" />
+        <span>Snap<b>List</b></span>
+      </a>
+      <nav id="topnav" class="topnav" aria-label="Main navigation"></nav>
+      <span class="privacy-pill" id="privacy-pill" title="Products and photos are stored only on this device">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        Local only
+      </span>
+    </header>
+
+    <main id="app" class="container"></main>
+
+    <nav id="tabbar" class="tabbar" aria-label="Mobile navigation"></nav>
+
+    <div id="toasts" class="toasts" aria-live="polite"></div>
+
+    <div id="progress" class="progress-overlay" hidden>
+      <div class="progress-card">
+        <div class="spinner"></div>
+        <h2 class="p-title">Working…</h2>
+        <p class="p-detail"></p>
+        <div class="p-bar"><span></span></div>
+      </div>
+    </div>
+
+    <div id="print-area" class="print-area"></div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
