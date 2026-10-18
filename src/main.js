@@ -703,7 +703,14 @@ function renderSettings() {
         <p class="muted small">SnapList can use Google Gemini to write titles and descriptions from your photos. Get a free key at
           <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>. The key is stored only on this device.</p>
         <label class="field"><span>Gemini API key</span><input id="s-key" class="input mono" type="password" autocomplete="off" placeholder="AIza…"></label>
-        <label class="field"><span>Model</span><input id="s-model" class="input mono"></label>
+        <label class="field"><span>Model</span>
+    <input id="s-model" class="input mono" list="models-list" placeholder="gemini-3.8-flash">
+    <datalist id="models-list">
+      <option value="gemini-3.8-flash"></option>
+      <option value="gemini-2.0-flash"></option>
+      <option value="gemini-1.5-flash"></option>
+    </datalist>
+  </label>
         <button class="btn btn-ghost" id="btn-test-ai" type="button">${icon('zap')} Test connection</button>
       </div>
 
@@ -740,7 +747,7 @@ function renderSettings() {
 
   const saved = debounce(() => toast('Settings saved', 'success'), 700);
   $('s-key').addEventListener('input', (e) => (saveSettings({ geminiKey: e.target.value.trim() }), saved()));
-  $('s-model').addEventListener('input', (e) => (saveSettings({ geminiModel: e.target.value.trim() || 'gemini-2.5-flash' }), saved()));
+  $('s-model').addEventListener('input', (e) => (saveSettings({ geminiModel: e.target.value.trim() || 'gemini-3.8-flash' }), saved()));
   $('s-prefix').addEventListener('input', (e) => {
     const v = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
     e.target.value = v;

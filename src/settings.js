@@ -2,7 +2,7 @@ const KEY = 'snaplist.settings';
 
 const defaults = {
   geminiKey: '',
-  geminiModel: 'gemini-2.5-flash',
+  geminiModel: 'gemini-3.8-flash',
   skuPrefix: 'SL',
   marketplace: 'amazon.com',
   removeBg: true,
@@ -15,6 +15,11 @@ try {
   stored = JSON.parse(localStorage.getItem(KEY) || '{}');
 } catch {
   stored = {};
+}
+
+if (stored.geminiModel === 'gemini-2.5-flash') {
+  stored.geminiModel = 'gemini-3.8-flash';
+  try { localStorage.setItem(KEY, JSON.stringify(stored)); } catch {}
 }
 
 export const settings = { ...defaults, ...stored };
