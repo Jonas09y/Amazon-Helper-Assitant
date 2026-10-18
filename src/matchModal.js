@@ -4,9 +4,6 @@ import { settings } from './settings.js';
 
 let modalEl = null;
 
-/**
- * Extracts 10-char ASIN from text or Amazon URL
- */
 export function extractAsin(text) {
   if (!text) return '';
   const str = String(text).trim();
@@ -17,33 +14,19 @@ export function extractAsin(text) {
   return '';
 }
 
-/**
- * Get Amazon image URL by ASIN
- */
-export function getAmazonImageUrl(asin, size = 1200) {
-  if (!asin) return '';
-  return `https://images-na.ssl-images-amazon.com/images/P/${encodeURIComponent(asin)}.01._SL${size}_.jpg`;
-}
-
-/**
- * Test if an image URL loads a valid image (> 50px)
- */
 export function testImageUrl(url) {
   return new Promise((resolve) => {
     if (!url) return resolve(false);
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => {
-      resolve(img.naturalWidth > 50 && img.naturalHeight > 50);
+      resolve(img.naturalWidth > 30 && img.naturalHeight > 30);
     };
     img.onerror = () => resolve(false);
     img.src = url;
   });
 }
 
-/**
- * Open the interactive "Is this your product?" confirmation modal
- */
 export async function openMatchModal({ product, currentPhotoUrl, matchedData = {}, onConfirm }) {
   if (modalEl) modalEl.remove();
 
@@ -52,7 +35,8 @@ export async function openMatchModal({ product, currentPhotoUrl, matchedData = {
   modalEl.id = 'match-modal';
 
   let currentAsin = extractAsin(matchedData.asin || product.asin || '');
-  let currentImgUrl = matchedData.officialImageUrl || getAmazonImageUrl(currentAsin);
+  let currentImgUrl = matchedData.officialImageUrl || '';
+  let officialBlob = null;
   let officialFound = false;
 
   const searchQuery = matchedData.officialSearchQuery || matchedData.name || product.title || product.brand || '';
@@ -82,12 +66,19 @@ export async function openMatchModal({ product, currentPhotoUrl, matchedData = {
           </div>
           <div class="compare-box compare-official">
             <span class="compare-badge badge-accent">Foto oficial de catálogo</span>
-            <div class="compare-img-wrap" id="official-img-box">
-              <div class="spinner-small" id="official-loading"></div>
+            <div class="compare-img-wrap" id="official-img-box" title="Arrastra una foto aquí o pega con Ctrl+V">
+              <div class="spinner-small" id="official-loading" style="display:none"></div>
               <img id="official-img" alt="Foto oficial" class="compare-img" style="display:none">
-              <div id="official-not-found" class="not-found-msg" style="display:none">
+              <div id="official-not-found" class="not-found-msg">
                 ${icon('search')}
-                <span>Pega el enlace o ASIN de Amazon para ver la foto oficial</span>
+                <strong style="color:var(--text);font-size:0.85rem">Pega la foto o link de Amazon</strong>
+                <span class="muted" style="font-size:0.75rem;line-height:1.3">
+                  Abre Amazon con el enlace de abajo, copia la foto del producto y pégala aquí con <b>Ctrl + V</b>
+                </span>
+                <label class="btn btn-ghost btn-sm" for="in-official-file" style="margin-top:6px;font-size:0.76rem;cursor:pointer">
+                  ${icon('upload')} O subir imagen
+                  <input id="in-official-file" type="file" accept="image/*" hidden>
+                </label>
               </div>
             </div>
           </div>
@@ -104,17 +95,19 @@ export async function openMatchModal({ product, currentPhotoUrl, matchedData = {
 
         <!-- Search / Adjust ASIN -->
         <div class="match-search-box">
-          <label class="field-label" for="asin-input">ASIN o enlace de Amazon:</label>
-          <div class="search-input-group">
-            <input id="asin-input" class="input mono" type="text" placeholder="Ej: B08WPN962Y o pega el link de Amazon" value="${esc(currentAsin)}">
-            <button id="btn-fetch-asin" class="btn btn-secondary" type="button">${icon('search')} Buscar foto</button>
-          </div>
-          <div class="search-links-row">
-            <a href="${amazonSearchLink}" target="_blank" rel="noopener" class="link-small">
-              ${icon('external')} Abrir búsqueda en ${esc(settings.marketplace || 'amazon.com')} ↗
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <label class="field-label" for="asin-input">Link, imagen o ASIN de Amazon:</label>
+            <a href="${amazonSearchLink}" target="_blank" rel="noopener" class="link-small" style="font-weight:600">
+              ${icon('external')} Abrir búsqueda en Amazon ↗
             </a>
-            <span class="muted small">(Copia el código ASIN o enlace del producto y pégalo aquí)</span>
           </div>
+          <div class="search-input-group">
+            <input id="asin-input" class="input mono" type="text" placeholder="Pega el link del producto, link de imagen o ASIN" value="${esc(currentAsin)}">
+            <button id="btn-fetch-asin" class="btn btn-secondary" type="button">${icon('search')} Cargar foto</button>
+          </div>
+          <p class="muted small" style="margin:0;font-size:0.76rem">
+            💡 <b>Tip rápido:</b> En Amazon, haz clic derecho a la foto ➡️ <i>"Copiar dirección de la imagen"</i> y pégala arriba, o simplemente presiona <b>Ctrl+V</b>.
+          </p>
         </div>
 
         <!-- Action Choice Options -->
@@ -160,49 +153,120 @@ export async function openMatchModal({ product, currentPhotoUrl, matchedData = {
   const officialNotFound = modalEl.querySelector('#official-not-found');
   const asinInput = modalEl.querySelector('#asin-input');
   const btnFetch = modalEl.querySelector('#btn-fetch-asin');
+  const fileInput = modalEl.querySelector('#in-official-file');
+  const officialBox = modalEl.querySelector('#official-img-box');
 
-  async function loadOfficialImage(asinOrUrl) {
-    const asin = extractAsin(asinOrUrl);
-    if (!asin && !asinOrUrl.startsWith('http')) {
-      officialLoading.style.display = 'none';
-      officialImg.style.display = 'none';
-      officialNotFound.style.display = 'flex';
-      officialFound = false;
-      return;
-    }
+  function showOfficialBlob(blob) {
+    officialBlob = blob;
+    officialLoading.style.display = 'none';
+    officialNotFound.style.display = 'none';
+    officialImg.src = URL.createObjectURL(blob);
+    officialImg.style.display = 'block';
+    officialFound = true;
+  }
+
+  async function loadOfficialImage(val) {
+    if (!val) return;
+    const trimmed = String(val).trim();
 
     officialLoading.style.display = 'block';
     officialImg.style.display = 'none';
     officialNotFound.style.display = 'none';
 
-    const testUrl = asin ? getAmazonImageUrl(asin, 1200) : asinOrUrl;
-    const ok = await testImageUrl(testUrl);
-
-    officialLoading.style.display = 'none';
-    if (ok) {
-      officialImg.src = testUrl;
-      officialImg.style.display = 'block';
-      officialNotFound.style.display = 'none';
-      officialFound = true;
-      currentImgUrl = testUrl;
-      if (asin) currentAsin = asin;
-    } else {
-      officialImg.style.display = 'none';
-      officialNotFound.style.display = 'flex';
-      officialNotFound.querySelector('span').textContent = 'No se encontró foto para este ASIN. Verifica el código o prueba otro.';
-      officialFound = false;
+    // 1. If it's a direct image URL (e.g. from m.media-amazon.com or any https://...)
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      const isImg = await testImageUrl(trimmed);
+      if (isImg) {
+        currentImgUrl = trimmed;
+        officialLoading.style.display = 'none';
+        officialImg.src = trimmed;
+        officialImg.style.display = 'block';
+        officialFound = true;
+        const asin = extractAsin(trimmed);
+        if (asin) currentAsin = asin;
+        return;
+      }
     }
-  }
 
-  // Initial load
-  if (currentAsin || currentImgUrl) {
-    loadOfficialImage(currentAsin || currentImgUrl);
-  } else {
+    // 2. If it's an ASIN
+    const asin = extractAsin(trimmed);
+    if (asin) {
+      currentAsin = asin;
+      // Try to load
+      const testUrl = `https://images-na.ssl-images-amazon.com/images/P/${asin}.01._SL800_.jpg`;
+      const ok = await testImageUrl(testUrl);
+      officialLoading.style.display = 'none';
+      if (ok) {
+        currentImgUrl = testUrl;
+        officialImg.src = testUrl;
+        officialImg.style.display = 'block';
+        officialFound = true;
+        return;
+      }
+    }
+
+    // Not found
     officialLoading.style.display = 'none';
+    officialImg.style.display = 'none';
     officialNotFound.style.display = 'flex';
+    officialFound = false;
   }
 
-  // Event handlers
+  // Handle file input
+  fileInput.addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    if (file) showOfficialBlob(file);
+  });
+
+  // Handle Drag & Drop
+  officialBox.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    officialBox.style.borderColor = 'var(--accent)';
+  });
+  officialBox.addEventListener('dragleave', () => {
+    officialBox.style.borderColor = '';
+  });
+  officialBox.addEventListener('drop', (e) => {
+    e.preventDefault();
+    officialBox.style.borderColor = '';
+    const file = e.dataTransfer.files?.[0];
+    if (file && file.type.startsWith('image/')) {
+      showOfficialBlob(file);
+    } else {
+      const text = e.dataTransfer.getData('text');
+      if (text) {
+        asinInput.value = text;
+        loadOfficialImage(text);
+      }
+    }
+  });
+
+  // Handle Paste (Ctrl + V anywhere in modal)
+  modalEl.addEventListener('paste', (e) => {
+    const items = e.clipboardData?.items;
+    if (items) {
+      for (const item of items) {
+        if (item.type.startsWith('image/')) {
+          const blob = item.getAsFile();
+          if (blob) {
+            showOfficialBlob(blob);
+            toast('Imagen pegada desde el portapapeles', 'success');
+            return;
+          }
+        }
+      }
+    }
+    const text = e.clipboardData?.getData('text');
+    if (text) {
+      setTimeout(() => loadOfficialImage(asinInput.value || text), 50);
+    }
+  });
+
+  // Initial load if ASIN or Image URL available
+  if (currentImgUrl) {
+    loadOfficialImage(currentImgUrl);
+  }
+
   btnFetch.addEventListener('click', () => loadOfficialImage(asinInput.value));
   asinInput.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
@@ -210,23 +274,14 @@ export async function openMatchModal({ product, currentPhotoUrl, matchedData = {
       loadOfficialImage(asinInput.value);
     }
   });
-  asinInput.addEventListener('paste', () => {
-    setTimeout(() => {
-      const extracted = extractAsin(asinInput.value);
-      if (extracted) asinInput.value = extracted;
-      loadOfficialImage(asinInput.value);
-    }, 50);
-  });
 
   const close = () => {
-    modalEl.classList.remove('fade-in');
     modalEl.remove();
     modalEl = null;
   };
 
   modalEl.querySelector('#modal-close').addEventListener('click', close);
   modalEl.querySelector('#btn-cancel-match').addEventListener('click', close);
-
   modalEl.addEventListener('click', (e) => {
     if (e.target === modalEl) close();
   });
@@ -248,23 +303,43 @@ export async function openMatchModal({ product, currentPhotoUrl, matchedData = {
         if (numPrice) product.price = numPrice;
       }
 
-      // If user chose to import the official image and we have a valid image
-      if (officialFound && currentImgUrl && (action === 'prepend' || action === 'replace')) {
-        progress.update('Descargando foto oficial en alta resolución…', 60);
-        try {
-          const res = await fetch(currentImgUrl);
-          const blob = await res.blob();
+      // If user chose to import the official image
+      if (officialFound && (action === 'prepend' || action === 'replace')) {
+        progress.update('Guardando foto oficial en el catálogo…', 60);
+        let blobToSave = officialBlob;
+
+        if (!blobToSave && currentImgUrl) {
+          try {
+            const res = await fetch(currentImgUrl);
+            blobToSave = await res.blob();
+          } catch (e) {
+            console.warn('Could not fetch directly, using canvas drawing:', e);
+            // Draw into offscreen canvas to convert image to blob if CORS allows
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+            await new Promise((res, rej) => {
+              img.onload = res;
+              img.onerror = rej;
+              img.src = currentImgUrl;
+            });
+            const c = document.createElement('canvas');
+            c.width = img.naturalWidth;
+            c.height = img.naturalHeight;
+            const ctx = c.getContext('2d');
+            ctx.drawImage(img, 0, 0);
+            blobToSave = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.95));
+          }
+        }
+
+        if (blobToSave) {
           const imgId = newId();
-          await db.putImage(imgId, blob);
+          await db.putImage(imgId, blobToSave);
 
           if (action === 'replace') {
             product.images = [imgId];
           } else if (action === 'prepend') {
             product.images = [imgId, ...product.images.filter((id) => id !== imgId)].slice(0, 9);
           }
-        } catch (imgErr) {
-          console.warn('Could not fetch official image directly:', imgErr);
-          toast('Se vinculó el ASIN (la foto oficial no pudo descargarse directamente por CORS).', 'warn');
         }
       }
 
