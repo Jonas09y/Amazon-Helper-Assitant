@@ -1,3 +1,4 @@
+import { openMatchModal } from './matchModal.js';
 import './style.css';
 import { db, newId, makeSku } from './db.js';
 import { processPhoto } from './image.js';
@@ -396,6 +397,9 @@ async function renderProduct(sku) {
         <div class="card pad fade-in">
           <h2 class="card-title">${icon('search')} Is it already on Amazon?</h2>
           <p class="muted small">If the same product is already sold, list it against its ASIN — no barcode needed.</p>
+          <button id="btn-match-online" class="btn btn-ai btn-block" type="button" style="margin-bottom:8px">
+            ${icon('sparkle')} ¿Es este tu producto? Confirmar fotos oficiales
+          </button>
           <a id="amazon-link" class="btn btn-secondary btn-block" target="_blank" rel="noopener" href="${amazonSearchUrl(p)}">${icon('external')} Search on ${esc(settings.marketplace)}</a>
           <form id="match-form" class="stack-sm" onsubmit="return false">
             <label class="field"><span>Listing type</span>
@@ -469,6 +473,23 @@ async function renderProduct(sku) {
     });
     $('p-heading').textContent = p.title || 'Untitled product';
     $('amazon-link').href = amazonSearchUrl(p);
+    $('btn-match-online').addEventListener('click', async () => {
+      let currentPhotoUrl = '';
+      if (p.images.length) {
+        const b = await db.getImage(p.images[0]);
+        if (b) currentPhotoUrl = URL.createObjectURL(b);
+      }
+      openMatchModal({
+        product: p,
+        currentPhotoUrl,
+        matchedData: p.matchedProduct || { name: p.title, brand: p.brand, asin: p.asin, typicalPrice: p.priceHint },
+        onConfirm: async () => {
+          updateUi();
+          fill();
+          await persist();
+        }
+      });
+    });
     const isNew = p.listingType === 'new';
     $('asin-field').hidden = isNew;
     $('listing-hint').innerHTML = isNew
@@ -602,6 +623,26 @@ async function renderProduct(sku) {
       updateUi();
       await persist();
       toast('Listing written — review it before uploading', 'success');
+      // Automatically prompt official product match if available
+      if (p.matchedProduct && (p.matchedProduct.asin || p.matchedProduct.name)) {
+        setTimeout(async () => {
+          let currentPhotoUrl = '';
+          if (p.images.length) {
+            const b = await db.getImage(p.images[0]);
+            if (b) currentPhotoUrl = URL.createObjectURL(b);
+          }
+          openMatchModal({
+            product: p,
+            currentPhotoUrl,
+            matchedData: p.matchedProduct,
+            onConfirm: async () => {
+              updateUi();
+              fill();
+              await persist();
+            }
+          });
+        }, 500);
+      }
     } catch (err) {
       toast(err.message, 'error');
     } finally {

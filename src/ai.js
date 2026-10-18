@@ -35,10 +35,17 @@ Rules:
 - category: best guess of the Amazon browse path, e.g. "Home & Kitchen > Kitchen & Dining > Utensils".
 - searchQuery: 3-6 words to search Amazon for this exact product (to find an existing ASIN).
 - priceHint: typical US price range like "$15-$25", or "" if unknown.
+- matchedProduct: analyze the photos and brand logos carefully. If this is an identifiable commercial product, detect:
+  - name: exact official product title as sold on Amazon
+  - brand: brand name
+  - asin: 10-character Amazon ASIN if you recognize this specific item, otherwise ""
+  - typicalPrice: typical retail price like "$39.99"
+  - officialSearchQuery: 3-5 specific words to find this exact product on Amazon
+  - confidence: "high", "medium", or "low"
 - Never invent sizes, materials or compatibility you cannot verify; leave them out instead.
 
 Return ONLY this JSON:
-{"title":"","brand":"","category":"","bullets":["","","","",""],"description":"","keywords":"","searchQuery":"","priceHint":""}`;
+{"title":"","brand":"","category":"","bullets":["","","","",""],"description":"","keywords":"","searchQuery":"","priceHint":"","matchedProduct":{"name":"","brand":"","asin":"","typicalPrice":"","officialSearchQuery":"","confidence":""}}`;
 }
 
 /** @param {{images: Blob[], notes?: string, condition?: string}} input */
@@ -52,7 +59,17 @@ export async function generateListing({ images, notes, condition }) {
   const r = JSON.parse(clean);
   const bullets = Array.isArray(r.bullets) ? r.bullets.slice(0, 5) : [];
   while (bullets.length < 5) bullets.push('');
+  const matched = r.matchedProduct && typeof r.matchedProduct === 'object' ? {
+    name: String(r.matchedProduct.name || '').slice(0, 200),
+    brand: String(r.matchedProduct.brand || ''),
+    asin: String(r.matchedProduct.asin || '').trim().toUpperCase(),
+    typicalPrice: String(r.matchedProduct.typicalPrice || ''),
+    officialSearchQuery: String(r.matchedProduct.officialSearchQuery || r.searchQuery || ''),
+    confidence: String(r.matchedProduct.confidence || 'medium'),
+  } : null;
+
   return {
+    matchedProduct: matched,
     title: String(r.title || '').slice(0, 200),
     brand: String(r.brand || ''),
     category: String(r.category || ''),
